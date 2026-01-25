@@ -41,6 +41,23 @@ class LogMessage(BaseModel):
         return cls.model_validate(json.loads(data.decode("utf-8")))
 
 
+class LogBatch(BaseModel):
+    """A batch of log messages."""
+    messages: list[LogMessage]
+    batch_id: str = ""
+    source: str = ""
+
+    def validate_batch(self) -> list[str]:
+        """Validate all messages and return list of errors."""
+        errors = []
+        for i, msg in enumerate(self.messages):
+            if not msg.service:
+                errors.append(f"Message {i}: missing service")
+            if not msg.message:
+                errors.append(f"Message {i}: missing message")
+        return errors
+
+
 class VoiceLogMessage(BaseModel):
     """Voice log message schema for audio-based logs."""
 

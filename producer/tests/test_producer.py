@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from producer.log_producer import LogProducer
-from producer.schemas import LogLevel, LogMessage, VoiceLogMessage
+from producer.schemas import LogBatch, LogLevel, LogMessage, VoiceLogMessage
 
 
 class TestLogMessage:
@@ -86,6 +86,26 @@ class TestVoiceLogMessage:
         assert voice_log.duration_seconds == 3.5
         assert voice_log.sample_rate == 16000
         assert isinstance(voice_log.timestamp, datetime)
+
+
+class TestLogBatch:
+    def test_create_batch(self):
+        msgs = [LogMessage(level=LogLevel.INFO, service="svc", message=f"msg-{i}") for i in range(10)]
+        batch = LogBatch(messages=msgs, batch_id="batch-001", source="test")
+        assert len(batch.messages) == 10
+
+    def test_validate_batch_valid(self):
+        msgs = [LogMessage(level=LogLevel.INFO, service="svc", message="hello")]
+        batch = LogBatch(messages=msgs)
+        errors = batch.validate_batch()
+        assert len(errors) == 0
+
+    def test_validate_batch_missing_fields(self):
+        msgs = [LogMessage(level=LogLevel.INFO, service="", message="hello")]
+        batch = LogBatch(messages=msgs)
+        errors = batch.validate_batch()
+        assert len(errors) == 1
+        assert "missing service" in errors[0]
 
 
 class TestLogProducer:
